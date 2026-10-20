@@ -236,6 +236,21 @@ class BambuAPI:
 
     @api_view(["GET"])
     @permission_classes([IsAuthenticated])
+    def get_printable_files(request, pk):
+
+        """List all printable files in the printer."""
+
+        try:
+            return Response({"files": BambuUtils.get_printer_ftps_service(pk).list_printable_files()})
+        
+        except PrinterNotFound:
+            return Response({"error": "Printer not found"}, status=404)
+        
+        except PrinterFTPSServiceNotFound:
+            return Response({"error": "Printer FTPS Service not found"}, status=404)
+
+    @api_view(["GET"])
+    @permission_classes([IsAuthenticated])
     def download_printer_files(request, pk):
         """Download the selected files (one file as-is, several as a zip)."""
         path = request.query_params.get("path", "/")
@@ -291,7 +306,7 @@ class BambuAPI:
     def stop_print(request, pk):
         """Stops the current print."""
         try:
-            mqtt = BambuUtils.get_printer_mqtt_service(pk)  # however you look up the controller
+            mqtt = BambuUtils.get_printer_mqtt_service(pk)
         except PrinterNotFound:
             return Response({"error": "Printer not found"}, status=404)
         except PrinterMQTTServiceNotFound:
@@ -306,7 +321,7 @@ class BambuAPI:
     def pause_print(request, pk):
         """Pauses the current print."""
         try:
-            mqtt = BambuUtils.get_printer_mqtt_service(pk)  # however you look up the controller
+            mqtt = BambuUtils.get_printer_mqtt_service(pk)
         except PrinterNotFound:
             return Response({"error": "Printer not found"}, status=404)
         except PrinterMQTTServiceNotFound:
@@ -319,9 +334,9 @@ class BambuAPI:
     @api_view(["POST"])
     @permission_classes([IsAuthenticated])
     def resume_print(request, pk):
-        """Resmes the current print."""
+        """Resumes the current print."""
         try:
-            mqtt = BambuUtils.get_printer_mqtt_service(pk)  # however you look up the controller
+            mqtt = BambuUtils.get_printer_mqtt_service(pk)
         except PrinterNotFound:
             return Response({"error": "Printer not found"}, status=404)
         except PrinterMQTTServiceNotFound:
@@ -330,3 +345,20 @@ class BambuAPI:
         mqtt.request_resume_print()
 
         return Response(status=202)
+
+    # @api_view(["POST"])
+    # @permission_classes([IsAuthenticated])
+    # def print_gcode(request, pk):
+    #     """Requests that the printer begins printing the specified gcode file."""
+    #     filename = request.query_params.getlist("filename")
+
+    #     try:
+    #         mqtt = BambuUtils.get_printer_mqtt_service(pk)
+    #     except PrinterNotFound:
+    #         return Response({"error": "Printer not found"}, status=404)
+    #     except PrinterMQTTServiceNotFound:
+    #         return Response({"error": "Printer MQTT Service not available"}, status=503)
+
+    #     mqtt.request_print_gcode(filename)
+
+    #     return Response(status=202)

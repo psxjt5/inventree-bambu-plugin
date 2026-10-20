@@ -45,6 +45,9 @@ class BambuFTPSService:
     USERNAME = "bblp"
     TIMEOUT = 10
 
+    # File types the printer can print directly (plain .3mf files need slicing first)
+    PRINTABLE_EXTENSIONS = (".gcode.3mf", ".gcode")
+
     def __init__(self, host: str, access_token: str):
         self.ip_address = host
         self.token = access_token
@@ -111,6 +114,36 @@ class BambuFTPSService:
 
             walk(root)
 
+        return result
+
+    # List all printable files
+    def list_printable_files(self, root: str = "/") -> list[str]:
+        """Return every printable file path on the printer."""
+        result: list[str] = []
+
+        with self._create_connection() as ftp:
+            def walk(path: str) -> None:
+                lines: list[str] = []
+                try:
+                    ftp.cwd(path)
+                    ftp.retrlines("LIST", lines.append)
+                except ftplib.error_perm:
+                    return  # unreadable or empty directory
+        
+                for line in lines:
+                    parts = line.split(maxsplit=8)
+                    if len(parts) < 9 or parts[8] in (".", ".."):
+                        continue
+                    
+                    full_path = f"{path.rstrip('/')}/{parts[8]}"
+
+                    if parts[0].startswith("d"):
+                        walk(full_path)
+                    elif parts[8].lower().endswith(self.PRINTABLE_EXTENSIONS):
+                        result.append(full_path)
+        
+            walk(root)
+        
         return result
 
     # Move a list of files from one location to another.

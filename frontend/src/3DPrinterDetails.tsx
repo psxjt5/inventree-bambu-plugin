@@ -60,44 +60,55 @@ function getStatusColor(status: number): string {
     }
 }
 
-function printerStoppable(status: number): boolean {
-    switch (Number(status)) {
-        case 102: // Preparing
-        case 103: // Printing
-        case 104: // Paused
-        case 303: // Error
-            return true;
-        default:
-            return false;
-    }
-}
-
-function printerPausable(status: number): boolean {
-    switch (Number(status)) {
-        case 102: // Preparing
-        case 103: // Printing
-            return true;
-        default:
-            return false;
-    }
-}
-
-function printerResumable(status: number): boolean {
-    switch (Number(status)) {
-        case 104: // Paused
-            return true;
-        default:
-            return false;
-    }
-}
-
 function PrinterDetailHeader({ printer, context, onOpenCamera, cameraDisabled,  }: { printer: ThreeDPrinter; context: InvenTreePluginContext; onOpenCamera: () => void; cameraDisabled: boolean;}) {
+
+    function printerStoppable(status: number): boolean {
+        switch (Number(status)) {
+            case 102: // Preparing
+            case 103: // Printing
+            case 104: // Paused
+            case 303: // Error
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    function printerPausable(status: number): boolean {
+        switch (Number(status)) {
+            case 102: // Preparing
+            case 103: // Printing
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    function printerResumable(status: number): boolean {
+        switch (Number(status)) {
+            case 104: // Paused
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    function printerIdle(status: number): boolean {
+        switch (Number(status)) {
+            case 101: // Idle
+            case 105: // Finished
+                return true;
+            default:
+                return false;
+        }
+    }
 
     // Stop Print Confirmation
     const stopPrint = context.forms.delete({
         url: `/plugin/inventree_bambu/stop_print/${encodeURIComponent(printer.pk)}`,
         method: 'POST',
         title: `Stop Current Print on ${printer.name}`,
+        submitText: "Stop",
         preFormContent: (
             <Alert color='red' title='This cannot be undone'>
                 Stop the current print on this printer?
@@ -105,6 +116,51 @@ function PrinterDetailHeader({ printer, context, onOpenCamera, cameraDisabled,  
         ),
         successMessage: 'Stopped',
     });
+
+    // Run Print Dialog
+    const [printableFiles, setPrintableFiles] = useState<string[]>([]);
+    const [filesLoading, setFilesLoading] = useState(false);
+
+    const printFile = context.forms.create({
+        url: `/plugin/inventree_bambu/print_gcode/${encodeURIComponent(printer.pk)}`,
+        title: `Print File on ${printer.name}`,
+        fields: {
+            path: {
+                field_type: 'choice',
+                label: 'File',
+                choices: printableFiles.map((f) => ({ value: f, display_name: f })),
+                disabled: filesLoading,
+                placeholder: filesLoading
+                    ? 'Loading files…'
+                    : printableFiles.length === 0
+                        ? 'No printable files found'
+                        : 'Select a file',
+            },
+        },
+        submitText: 'Print',
+        successMessage: 'Print requested',
+    });
+
+    // Open the dialog straight away, then load the file list into it
+    const startPrint = () => {
+        setPrintableFiles([]);
+        setFilesLoading(true);
+        printFile.open(); // open immediately; the dropdown fills in when the list arrives
+
+        context.api
+            .get(`/plugin/inventree_bambu/get_printable_files/${encodeURIComponent(printer.pk)}`, {
+                timeout: 60 * 1000,
+            })
+            .then((response) => setPrintableFiles(response.data?.files ?? []))
+            .catch(() => {
+                notifications.show({
+                    title: 'Could not load files',
+                    message: `Failed to read the file list from ${printer.name}`,
+                    color: 'red',
+                });
+            })
+            .finally(() => setFilesLoading(false));
+    };
 
     // Pause Print Request
     const pausePrint = () => {
@@ -126,7 +182,7 @@ function PrinterDetailHeader({ printer, context, onOpenCamera, cameraDisabled,  
             });
     };
 
-    // Pause Print Request
+    // Resume Print Request
     const resumePrint = () => {
         context.api
             .post(`/plugin/inventree_bambu/resume_print/${encodeURIComponent(printer.pk)}`)
@@ -146,15 +202,16 @@ function PrinterDetailHeader({ printer, context, onOpenCamera, cameraDisabled,  
             });
     };
 
+    // Pause/Resume Button Swap Logic
     let pauseResumeButton;
 
     if (printerResumable(printer.status)) {
         pauseResumeButton = (
-            <ActionButton variant='light' color='green' icon={<IconPlayerPlay />} tooltip='Resume Current Print' tooltipAlignment='bottom' onClick={() => pausePrint()} />
+            <ActionButton variant='light' color='green' icon={<IconPlayerPlay />} tooltip='Resume Current Print' tooltipAlignment='bottom' onClick={() => resumePrint()} />
         );
     } else {
         pauseResumeButton = (
-            <ActionButton variant='light' color='orange' icon={<IconPlayerPause />} tooltip='Pause Current Print' tooltipAlignment='bottom' disabled={!printerPausable(printer.status)} onClick={() => resumePrint()} />
+            <ActionButton variant='light' color='orange' icon={<IconPlayerPause />} tooltip='Pause Current Print' tooltipAlignment='bottom' disabled={!printerPausable(printer.status)} onClick={() => pausePrint()} />
         );
     }
 
@@ -189,6 +246,10 @@ function PrinterDetailHeader({ printer, context, onOpenCamera, cameraDisabled,  
 
                     <Divider key='divider-1' orientation='vertical' />
 
+                    {/* disabled={!printerIdle(printer.status)} */}
+
+                    <ActionButton variant='light' icon={<IconPrinter />} tooltip='Start Print' tooltipAlignment='bottom' onClick={startPrint} />
+
                     {pauseResumeButton}
 
                     <ActionButton variant='light' color='#FF0000' icon={<IconPlayerStop />} tooltip='Stop Current Print' disabled={!printerStoppable(printer.status)} tooltipAlignment='bottom' onClick={() => stopPrint.open()}/>
@@ -196,6 +257,7 @@ function PrinterDetailHeader({ printer, context, onOpenCamera, cameraDisabled,  
             </Group>
 
             {stopPrint.modal}
+            {printFile.modal}
         </Paper>
     );
 }

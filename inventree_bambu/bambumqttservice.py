@@ -249,6 +249,12 @@ class BambuMQTTService:
 
         self._log(f"Requested to Resume the Print")
 
+    # Start print the specified filename.
+    def request_print_gcode(self, filename):
+        self._send_request_payload("print", "gcode_file", {"param" : filename})
+
+        self._log(f"Requested to Start printing - " + filename)
+
     # Helpers
 
     # Sends a command to the printer.

@@ -23,6 +23,7 @@ from .dialogs.renameprinterfiledialog import RenamePrinterFileDialog
 from .dialogs.deleteprinterfilesdialog import DeletePrinterFilesDialog
 from .dialogs.moveprinterfiledialog import MovePrinterFiles
 from .dialogs.stopprintdialog import StopPrintDialog
+from .dialogs.printfiledialog import PrintFileDialog
 
 from django.urls import path
 from django.shortcuts import render
@@ -147,10 +148,12 @@ class Bambu3DPlugin(MachineDriverMixin, UrlsMixin, UserInterfaceMixin, SettingsM
             path("get_printer_tiles_data", BambuAPI.get_printer_tiles_data),
             path("get_printer_files/<str:pk>", BambuAPI.get_printer_files),
             path("get_printer_directories/<str:pk>", BambuAPI.get_printer_directories),
+            path("get_printable_files/<str:pk>", BambuAPI.get_printable_files),
             path("download_printer_files/<str:pk>", BambuAPI.download_printer_files),
             path("get_camera_stream/<str:pk>", BambuAPI.get_camera_stream),
             path("pause_print/<str:pk>", BambuAPI.pause_print),
             path("resume_print/<str:pk>", BambuAPI.resume_print),
+
 
             # Dialogs
             path("create_printer_directory/<str:pk>", CreatePrinterDirectoryDialog.as_view()),
@@ -159,6 +162,7 @@ class Bambu3DPlugin(MachineDriverMixin, UrlsMixin, UserInterfaceMixin, SettingsM
             path("delete_printer_files/<str:pk>", DeletePrinterFilesDialog.as_view()),
             path("move_printer_files/<str:pk>", MovePrinterFiles.as_view()),
             path("stop_print/<str:pk>", StopPrintDialog.as_view()),
+            path("print_gcode/<str:pk>", PrintFileDialog.as_view()),
         ]
 
     # Unused?

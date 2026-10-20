@@ -88,7 +88,7 @@ function FileIcon({ file }: { file: PrinterFile }) {
 
 export function FilesPanel({
     printer,
-    context,
+    context: _context,
 }: {
     printer: ThreeDPrinter;
     context: InvenTreePluginContext;
@@ -219,7 +219,7 @@ export function FilesPanel({
     );
 
     // New Folder Dialog
-    const newFolder = context.forms.create({
+    const newFolder = _context.forms.create({
         url: `/plugin/inventree_bambu/create_printer_directory/${encodeURIComponent(printer.pk)}`,
         title: `Create New Folder on ${printer.name}`,
         fields: {
@@ -231,7 +231,7 @@ export function FilesPanel({
     });
 
     // Upload File Dialog
-    const uploadFile = context.forms.create({
+    const uploadFile = _context.forms.create({
         url: `/plugin/inventree_bambu/upload_printer_file/${encodeURIComponent(printer.pk)}`,
         title: `Upload File to ${printer.name}`,
         fields: {
@@ -245,7 +245,7 @@ export function FilesPanel({
     });
 
     // Rename File Dialog
-    const renameFile = context.forms.create({
+    const renameFile = _context.forms.create({
         url: `/plugin/inventree_bambu/rename_printer_file/${encodeURIComponent(printer.pk)}`,
         title: `Rename File on ${printer.name}`,
         fields: {
@@ -264,7 +264,7 @@ export function FilesPanel({
     });
 
     // Delete File Confirmation
-    const deleteFiles = context.forms.delete({
+    const deleteFiles = _context.forms.delete({
         url: `/plugin/inventree_bambu/delete_printer_files/${encodeURIComponent(printer.pk)}`,
         method: 'POST',
         title: `Delete Files on ${printer.name}`,
@@ -291,7 +291,7 @@ export function FilesPanel({
     });
 
     // Delete File Confirmation
-    const moveFiles = context.forms.create({
+    const moveFiles = _context.forms.create({
         url: `/plugin/inventree_bambu/move_printer_files/${encodeURIComponent(printer.pk)}`,
         title: `Move Files on ${printer.name}`,
         fields: {
@@ -322,7 +322,7 @@ export function FilesPanel({
         setFoldersLoading(true);
         moveFiles.open();
 
-        context.api
+        _context.api
             .get(`/plugin/inventree_bambu/get_printer_directories/${encodeURIComponent(printer.pk)}`)
             .then((response) => setFolders(response.data?.directories ?? []))
             .finally(() => setFoldersLoading(false));
@@ -426,7 +426,7 @@ export function FilesPanel({
                 url={url}
                 tableState={table}
                 columns={columns}
-                context={context}
+                context={_context}
                 props={{
                     params: { path },
                     dataFormatter: formatData,
