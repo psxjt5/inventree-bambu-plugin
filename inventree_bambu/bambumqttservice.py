@@ -251,9 +251,12 @@ class BambuMQTTService:
 
     # Start print the specified filename.
     def request_print_gcode(self, filename):
-        self._send_request_payload("print", "gcode_file", {"param" : filename})
+        # Remove the leading slash
+        relative = filename.lstrip("/")
 
-        self._log(f"Requested to Start printing - " + filename)
+        self._send_request_payload("print", "gcode_file", {"param" : relative})
+
+        self._log(f"Requested to Start printing - " + relative)
 
     # Helpers
 
