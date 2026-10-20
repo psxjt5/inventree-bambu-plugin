@@ -34,6 +34,6 @@ class PrintFileDialog(generics.GenericAPIView):
         except PrinterMQTTServiceNotFound:
             return Response({"error": "Printer MQTT Service not available"}, status=503)
         
-        mqtt.request_print_gcode(serializer.validated_data["path"])
+        mqtt.request_print_project(serializer.validated_data["path"])
         
         return Response(status=202)

@@ -3,6 +3,7 @@ BambuMQTTService: Manages the MQTT connection between the worker and individual 
 """
 
 # MQTT connections.
+import os
 import ssl
 import json
 import time
@@ -249,12 +250,36 @@ class BambuMQTTService:
 
         self._log(f"Requested to Resume the Print")
 
-    # Start print the specified filename.
-    def request_print_gcode(self, filename):
-        # Remove the leading slash
-        relative = filename.lstrip("/")
+    # Execute the specified raw gcode (on the printer's filesystem).
+    def request_print_gcode(self, path: str):
+        # Remove the leading slash from path
+        relative = path.lstrip("/")
 
         self._send_request_payload("print", "gcode_file", {"param" : relative})
+
+        self._log(f"Requested to Start GCode - " + relative)
+
+    # Execute the specified print job (on the printer's filesystem).
+    def request_print_project(self, path: str, plate: int = 1, use_ams: bool = True, timelapse: bool = False, bed_leveling: bool = True, flow_calibration: bool = True, vibration_calibration: bool = True, layer_inspection: bool = True):
+        # Remove the leading slash from path
+        relative = path.lstrip("/")
+        
+        self._send_request_payload("print", "project_file", {
+            "param": f"Metadata/plate_{plate}.gcode",
+            "url": f"ftp:///{relative}",
+            "subtask_name": os.path.basename(relative),
+            "project_id": "0",
+            "profile_id": "0",
+            "task_id": "0",
+            "subtask_id": "0",
+            "bed_type": "auto",
+            "use_ams": use_ams,
+            "timelapse": timelapse,
+            "bed_leveling": bed_leveling,
+            "flow_cali": flow_calibration,
+            "vibration_cali": vibration_calibration,
+            "layer_inspect": layer_inspection
+        })
 
         self._log(f"Requested to Start printing - " + relative)
 
