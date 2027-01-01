@@ -5,6 +5,16 @@ This plugin requires the [Inventree-3D-Printing](https://github.com/psxjt5/inven
 
 To aid with developing 3D printer plugins for other printer types, a significant amount of the functionality of this plugin will soon be moving into the [Inventree-3D-Printing](https://github.com/psxjt5/inventree-3d-printing), enabling elements such as the dashboard widget to work across all connected printers (and not just Bambu Lab ones).
 
+## Installation
+**USUAL INVENTREE PLUGIN INSTALLATION INSTRUCTIONS HERE**
+
+### Once Installed:
+**TO-DO:**
+- Enable the necessary mixins.
+- Ensure that a 3D printing group has been specified.
+- Add relevant members to the group, giving them access to the widget and Manufacturing Panel.
+- Add printers.
+
 ## Current Capabilities
 Development of this plugin is still ongoing. Current capabilities include the ability to:
 - Add a printer into InvenTree's Machine Registry (within the Admin Center).
